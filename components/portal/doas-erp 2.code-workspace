@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"name": "doas-erp 2",
+			"path": "../.."
+		},
+		{
+			"name": "hooks",
+			"path": "../../../doas-main 2/hooks"
+		}
+	],
+	"settings": {}
+}

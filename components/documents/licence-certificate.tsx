@@ -262,7 +262,7 @@ export function LicenceCertificate({
         </pattern>
 
         <clipPath id={id("logoClip")}>
-          <circle cx={640} cy={104} r={97} />
+          <circle cx={640} cy={104} r={98} />
         </clipPath>
         <clipPath id={id("tableClip")}>
           <rect x={107} y={605} width={1066} height={72} rx={7} />
@@ -310,11 +310,11 @@ export function LicenceCertificate({
       </g>
       <image
         href={logoSrc}
-        x={543}
-        y={7}
-        width={194}
-        height={194}
-        preserveAspectRatio="xMidYMid meet"
+        x={542}
+        y={6}
+        width={196}
+        height={196}
+        preserveAspectRatio="xMidYMid slice"
         clipPath={url("logoClip")}
       />
 

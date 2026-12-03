@@ -2,10 +2,11 @@
 
 import * as React from "react"
 import { limit } from "firebase/firestore"
-import { AlertTriangle, Bell, Crosshair, FileSearch, LayoutDashboard, ListTodo, MessagesSquare, ShieldAlert } from "lucide-react"
+import { AlertTriangle, Bell, Crosshair, FileSearch, LayoutDashboard, ListTodo, MessagesSquare, ShieldAlert, FileBadge2 } from "lucide-react"
 import { COMPLIANCE_COLLECTION, DEPARTMENT, channelsFor, stage } from "@/lib/workflow"
 import { useRealtimeCollection } from "@/hooks/use-firestore"
 import { DashboardShell, type ShellNavItem } from "@/components/dashboard/shell"
+import { SettingOutCertificatesPanel } from "@/components/setting-out/setting-out-panel"
 import { ChatPanel } from "@/components/dashboard/chat-panel"
 import { NotificationsPanel } from "@/components/dashboard/notifications-panel"
 import { TasksPanel } from "@/components/dashboard/tasks-panel"
@@ -31,6 +32,7 @@ export default function MonitoringDashboard() {
     { value: "overview", label: "Overview", icon: LayoutDashboard },
     { value: "vetting", label: "Soil & structural vetting", icon: FileSearch, badge: vettingOpen },
     { value: "setting-out", label: "Setting out", icon: Crosshair, badge: settingOut },
+    { value: "setting-out-certificates", label: "Setting-out certificates", icon: FileBadge2 },
     { value: "enforcement", label: "Enforcement", icon: AlertTriangle, badge: expired.length },
     { value: "compliance", label: "Compliance", icon: ShieldAlert, badge: open.length },
     { value: "chat", label: "Chat", icon: MessagesSquare },
@@ -64,6 +66,15 @@ export default function MonitoringDashboard() {
       ) : null}
       {tab === "vetting" ? <VettingDesk department={DEPARTMENT.monitoring} actorId="monitoring_enforcement" /> : null}
       {tab === "setting-out" ? <SettingOutQueue /> : null}
+      {tab === "setting-out-certificates" ? (
+        <div className="space-y-5">
+          <PageHeading
+            title="Setting-out certificates"
+            description="Generate setting-out certificates for practitioner sites — one or many at a time — with QR code and barcode verification."
+          />
+          <SettingOutCertificatesPanel actor="monitoring" />
+        </div>
+      ) : null}
       {tab === "enforcement" ? <EnforcementPanel /> : null}
       {tab === "compliance" ? <CompliancePanel unit={DEPARTMENT.monitoring} /> : null}
       {tab === "chat" ? <ChatPanel role="monitoring_enforcement" channels={channelsFor("monitoring_enforcement")} /> : null}

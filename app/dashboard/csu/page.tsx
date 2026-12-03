@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { limit, orderBy } from "firebase/firestore"
-import { BadgeCheck, Bell, CalendarDays, CheckCircle2, ClipboardList, FileText, Inbox, LayoutDashboard, ListTodo, Megaphone, MessagesSquare, ScrollText, Users } from "lucide-react"
+import { BadgeCheck, Bell, CalendarDays, CheckCircle2, ClipboardList, FileText, Inbox, LayoutDashboard, ListTodo, Megaphone, MessagesSquare, ScrollText, Users, FileBadge2 } from "lucide-react"
 import { COL } from "@/lib/firebase"
 import { CSU_DESK, channelsFor, stage } from "@/lib/workflow"
 import { RegisterPanel } from "@/components/shared/register-panel"
@@ -10,6 +10,7 @@ import { useRealtimeCollection } from "@/hooks/use-firestore"
 import { formatDate, initials, timeAgo, truncate } from "@/lib/format"
 import { typeLabel } from "@/lib/tariff"
 import { DashboardShell, type ShellNavItem } from "@/components/dashboard/shell"
+import { SettingOutCertificatesPanel } from "@/components/setting-out/setting-out-panel"
 import { ChatPanel } from "@/components/dashboard/chat-panel"
 import { NotificationsPanel } from "@/components/dashboard/notifications-panel"
 import { TasksPanel } from "@/components/dashboard/tasks-panel"
@@ -50,6 +51,7 @@ export default function CSUDashboard() {
     { value: "register", label: "Permit register", icon: ScrollText },
     { value: "meetings", label: "Meeting requests", icon: CalendarDays, badge: meetingsWaiting },
     { value: "practitioners", label: "Practitioners", icon: Users },
+    { value: "setting-out-certificates", label: "Setting-out certificates", icon: FileBadge2 },
     { value: "chat", label: "Chat", icon: MessagesSquare },
     { value: "tasks", label: "Tasks", icon: ListTodo },
     { value: "notifications", label: "Notifications", icon: Bell },
@@ -156,6 +158,15 @@ export default function CSUDashboard() {
         </div>
       ) : null}
 
+      {tab === "setting-out-certificates" ? (
+        <div className="space-y-5">
+          <PageHeading
+            title="Setting-out certificates"
+            description="Generate setting-out certificates for practitioner sites — one or many at a time — with QR code and barcode verification."
+          />
+          <SettingOutCertificatesPanel actor="csu" />
+        </div>
+      ) : null}
       {tab === "announcements" ? (
         <div className="space-y-5">
           <PageHeading title="Site announcements" description="Announce new sites to practitioners. They apply for them from their portal." />

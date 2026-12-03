@@ -31,6 +31,7 @@ import {
 import { useRealtimeCollection } from "@/hooks/use-firestore"
 import { formatDate, formatDateTime, naira } from "@/lib/format"
 import { Sheet } from "@/components/dashboard/sheet"
+import type { SettingOutSummary } from "@/lib/setting-out"
 import { ActionButton } from "@/components/dashboard/form-kit"
 import { EmptyState, Field, LoadFailed, Panel, RowsSkeleton, SectionLabel, StatTile, StatusPill } from "@/components/dashboard/kit"
 import { Segmented } from "@/components/dashboard/notifications-panel"
@@ -81,6 +82,7 @@ function Flag({ tone, children }: { tone: "stop" | "wait" | "move"; children: Re
 
 function SiteFlags({ site }: { site: SiteRow }) {
   const { grace, expiring, left } = siteFlags(site)
+  const setOut = (site as SiteRow & { settingOutCertificate?: SettingOutSummary }).settingOutCertificate
   return (
     <>
       {grace ? (
@@ -91,6 +93,9 @@ function SiteFlags({ site }: { site: SiteRow }) {
       ) : null}
       {expiring ? <Flag tone="wait">Expires in {left}d</Flag> : null}
       {!site.recordComplete ? <Flag tone="wait">{site.missingDocuments?.length ?? 0} docs missing</Flag> : null}
+      {setOut?.code ? (
+        <Flag tone={setOut.status === "revoked" ? "stop" : "move"}>{setOut.status === "revoked" ? "Setting-out revoked" : "Set out"}</Flag>
+      ) : null}
     </>
   )
 }

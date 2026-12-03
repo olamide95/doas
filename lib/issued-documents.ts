@@ -15,6 +15,7 @@ import { doc, setDoc } from "firebase/firestore"
 import { COL, db } from "@/lib/firebase"
 import { REQUIRED_DOCUMENTS } from "@/lib/workflow"
 import { naira } from "@/lib/format"
+import { SETTING_OUT_SIGNATORY, SETTING_OUT_SIGNATORY_TITLE, SETTING_OUT_TITLE, settingOutFacts, settingOutParagraphs, type SettingOutFields } from "@/lib/setting-out"
 
 export type IssuedKind = "documentsRequestLetter" | "eReceipt" | "settingOutCertificate" | "approvalLetter" | "practisingLicence"
 
@@ -60,6 +61,9 @@ export interface IssuedDocument {
   issuedAt: string
   issuedBy: string
   status: "valid" | "revoked"
+  /** Setting-out certificates only: what prints on the DOAS template (see lib/setting-out.ts). */
+  settingOut?: SettingOutFields
+  source?: "quick" | "workflow"
 }
 
 /** Loose shape — accepts any submission row. */
@@ -205,30 +209,41 @@ export function buildIssuedDocument(kind: IssuedKind, row: Row, ctx: IssueContex
   }
 
   if (kind === "settingOutCertificate") {
+    // Printed on the same DOAS template as quick certificates (components/documents/setting-out-certificate.tsx).
     const report = (row.settingOutReport ?? {}) as Record<string, unknown>
+    const m = row.measurements as { items?: { height?: number; width?: number; lat?: number; lng?: number }[] } | undefined
+    const item = m?.items?.[0]
+    const coords = (s(report.confirmedCoordinates) || gps || (item?.lat && item?.lng ? `${item.lat}, ${item.lng}` : "")).match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/)
+    const settingOut: SettingOutFields = {
+      companyName: holder.toUpperCase(),
+      siteLocation: [site, council ? `${council} Area Council` : ""].filter(Boolean).join(", "),
+      latitude: coords?.[1] ?? "",
+      longitude: coords?.[2] ?? "",
+      billboardType: type,
+      widthM: item?.width ? String(Math.round(item.width * 100) / 100) : "",
+      heightM: item?.height ? String(Math.round(item.height * 100) / 100) : "",
+      settingOutDate: s(report.settingOutDate).slice(0, 10) || ctx.now.slice(0, 10),
+    }
     return {
       ...base,
-      subject: "CERTIFICATE OF SETTING OUT",
+      title: SETTING_OUT_TITLE,
+      subject: SETTING_OUT_TITLE.toUpperCase(),
       salutation: "",
       permitNumber: ctx.permit ?? s(row.permitNumber),
       validFrom: ctx.validFrom,
       validTo: ctx.validTo,
-      paragraphs: [
-        `This is to certify that the site for the ${type || "advertisement structure"} applied for by ${holder} at ${site}${council ? `, ${council} Area Council` : ""} has been set out by the Monitoring and Enforcement department of the Department of Outdoor Advertisement and Signage in accordance with the approved structural drawing and site inspection report.`,
-        "The structure shall be erected only at the position set out, to the approved dimensions, and in compliance with all DOAS regulations. Any deviation renders this certificate void.",
-      ],
+      paragraphs: settingOutParagraphs(),
       facts: [
+        ...settingOutFacts(settingOut),
         { label: "Permit number", value: ctx.permit ?? s(row.permitNumber) },
         { label: "Application reference", value: ref },
-        { label: "Structure", value: type || "—" },
-        { label: "Dimensions", value: dims || "—" },
         { label: "Display area", value: sqm ? `${sqm.toFixed(2)} m²` : "—" },
-        { label: "Coordinates set out", value: s(report.confirmedCoordinates) || gps || "—" },
-        { label: "Setback from road", value: report.setbackMeters ? `${report.setbackMeters} m` : "—" },
-        { label: "Set out on", value: s(report.settingOutDate) ? longDate(s(report.settingOutDate)) : "—" },
         { label: "Setting-out officer", value: s(report.officerName) || "—" },
-        { label: "Valid", value: ctx.validFrom && ctx.validTo ? `${longDate(ctx.validFrom)} to ${longDate(ctx.validTo)}` : "—" },
       ],
+      signatory: SETTING_OUT_SIGNATORY,
+      signatoryTitle: SETTING_OUT_SIGNATORY_TITLE,
+      settingOut,
+      source: "workflow",
     }
   }
 

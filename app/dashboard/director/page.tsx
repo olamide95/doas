@@ -2,11 +2,12 @@
 
 import * as React from "react"
 import { limit, orderBy } from "firebase/firestore"
-import { BadgeCheck, BarChart3, Bell, CalendarDays, CheckCircle2, FileText, Gavel, LayoutDashboard, ListTodo, Megaphone, MessagesSquare, Receipt, ScrollText, ShieldAlert, Stamp, Users } from "lucide-react"
+import { BadgeCheck, BarChart3, Bell, CalendarDays, CheckCircle2, FileText, Gavel, LayoutDashboard, ListTodo, Megaphone, MessagesSquare, Receipt, ScrollText, ShieldAlert, Stamp, Users, FileBadge2 } from "lucide-react"
 import { COL } from "@/lib/firebase"
 import { COMPLIANCE_COLLECTION, DEPARTMENT, DIRECTOR_DESK, channelsFor, stage } from "@/lib/workflow"
 import { useRealtimeCollection } from "@/hooks/use-firestore"
 import { DashboardShell, type ShellNavItem } from "@/components/dashboard/shell"
+import { SettingOutCertificatesPanel } from "@/components/setting-out/setting-out-panel"
 import { ChatPanel } from "@/components/dashboard/chat-panel"
 import { NotificationsPanel } from "@/components/dashboard/notifications-panel"
 import { TasksPanel } from "@/components/dashboard/tasks-panel"
@@ -41,6 +42,7 @@ export default function DirectorDashboard() {
     { value: "reports", label: "Reports", icon: BarChart3 },
     { value: "register", label: "Permit register", icon: ScrollText },
     { value: "practitioners", label: "Practitioners", icon: BadgeCheck },
+    { value: "setting-out-certificates", label: "Setting-out certificates", icon: FileBadge2 },
     { value: "announcements", label: "Site announcements", icon: Megaphone },
     { value: "compliance", label: "Compliance", icon: ShieldAlert, badge: openIssues },
     { value: "staff", label: "Staff", icon: Users },
@@ -76,6 +78,15 @@ export default function DirectorDashboard() {
         <div className="space-y-5">
           <PageHeading title="Practitioners" description="Third-party practitioners, every structure they operate, and their practising licences." />
           <PractitionerRegistry actor="director" />
+        </div>
+      ) : null}
+      {tab === "setting-out-certificates" ? (
+        <div className="space-y-5">
+          <PageHeading
+            title="Setting-out certificates"
+            description="Generate setting-out certificates for practitioner sites — one or many at a time — with QR code and barcode verification."
+          />
+          <SettingOutCertificatesPanel actor="director" />
         </div>
       ) : null}
       {tab === "announcements" ? (

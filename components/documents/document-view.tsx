@@ -9,6 +9,8 @@ import { COL, db } from "@/lib/firebase"
 import { ISSUED_META, absoluteUrl, verifyPath, type IssuedDocument } from "@/lib/issued-documents"
 import { isLicence } from "@/lib/practising-licence"
 import { LicencePage } from "@/components/documents/licence-certificate"
+import { isSettingOut } from "@/lib/setting-out"
+import { SettingOutPage } from "@/components/documents/setting-out-certificate"
 import { cn } from "@/lib/utils"
 
 /** Loads one issued document by code (public single-document read). */
@@ -183,6 +185,8 @@ export function DocumentPage({ code }: { code: string }) {
     )
   // The practising licence is a landscape certificate with its own layout.
   if (isLicence(d)) return <LicencePage document={d} />
+  // Setting-out certificates (quick and workflow) print on the A4 DOAS template.
+  if (isSettingOut(d)) return <SettingOutPage document={d} />
   return (
     <div className="min-h-screen bg-neutral-100 py-8 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[820px] items-center justify-between gap-3 px-4 print:hidden">

@@ -590,6 +590,8 @@ function QuickCertificates({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = React.useState(false)
   const [done, setDone] = React.useState<{ code: string; companyName: string; siteReferenceCode: string; newSite: boolean; location: string }[] | null>(null)
   const [bulkPractitioner, setBulkPractitioner] = React.useState("")
+  /** Sites ticked in the multi-select picker. */
+  const [checkedSites, setCheckedSites] = React.useState<Set<string>>(new Set())
   const [bulkDate, setBulkDate] = React.useState(todayIso())
   const [showPreview, setShowPreview] = React.useState(true)
 
@@ -665,17 +667,35 @@ function QuickCertificates({ onClose }: { onClose: () => void }) {
     })
   }
 
-  /** Adds every site of the chosen practitioner that has no valid certificate yet. */
-  const addPractitionerSites = () => {
+  const inGrid = React.useMemo(() => new Set(rows.map((r) => r.siteId).filter((id) => id && id !== NEW_SITE)), [rows])
+  const pickerSites = bulkPractitioner ? byPractitioner.get(bulkPractitioner) ?? [] : []
+  const selectable = pickerSites.filter((s) => !inGrid.has(s.id))
+
+  /** Choosing a practitioner in the picker pre-ticks their sites that have no certificate yet. */
+  const choosePickerPractitioner = (id: string) => {
+    setBulkPractitioner(id)
+    const sites = (byPractitioner.get(id) ?? []).filter((s) => !certified(s) && !inGrid.has(s.id))
+    setCheckedSites(new Set(sites.map((s) => s.id)))
+  }
+
+  const togglePickerSite = (id: string) =>
+    setCheckedSites((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  /** Adds the ticked sites as rows. Certified sites come in flagged for Reissue. */
+  const addCheckedSites = () => {
     const p = profileById.get(bulkPractitioner)
     if (!p) {
       toast.warning({ title: "Pick a practitioner first" })
       return
     }
-    const already = new Set(rows.map((r) => r.siteId).filter(Boolean))
-    const sites = (byPractitioner.get(p.id) ?? []).filter((s) => !certified(s) && !already.has(s.id))
+    const sites = pickerSites.filter((s) => checkedSites.has(s.id) && !inGrid.has(s.id))
     if (!sites.length) {
-      toast.info({ title: "Nothing to add", description: `Every site on ${p.companyName}'s file already has a certificate or is in the grid. Use “New site” for a site not on file.` })
+      toast.info({ title: "No sites ticked", description: "Tick the sites to add, or use “New site” in a row for a site not on file." })
       return
     }
     const added = sites.map((s) => fromSite({ ...blankRow(bulkDate), practitionerId: p.id, companyName: companyOf(p) }, s))
@@ -684,6 +704,7 @@ function QuickCertificates({ onClose }: { onClose: () => void }) {
       return [...kept, ...added]
     })
     setActiveKey(added[0].key)
+    setCheckedSites(new Set())
     toast.success({ title: `${added.length} site${added.length === 1 ? "" : "s"} added`, description: p.companyName })
   }
 
@@ -959,15 +980,10 @@ function QuickCertificates({ onClose }: { onClose: () => void }) {
         <div className="space-y-4">
           {/* Toolbar */}
           <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-3 lg:flex-row lg:items-end">
-            <div className="flex flex-1 flex-col gap-1.5 sm:flex-row sm:items-end">
-              <label className="flex-1">
-                <span className="mb-1 block text-[11.5px] font-semibold text-muted-foreground">Add all uncertified sites of a practitioner</span>
-                <Combo value={bulkPractitioner} options={practitionerOptions} onChange={setBulkPractitioner} placeholder="Search practitioner…" />
-              </label>
-              <ActionButton tone="quiet" icon={FileStack} onClick={addPractitionerSites}>
-                Add their sites
-              </ActionButton>
-            </div>
+            <label className="flex-1">
+              <span className="mb-1 block text-[11.5px] font-semibold text-muted-foreground">Add several sites of a practitioner</span>
+              <Combo value={bulkPractitioner} options={practitionerOptions} onChange={choosePickerPractitioner} placeholder="Search practitioner…" />
+            </label>
             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end">
               <label>
                 <span className="mb-1 block text-[11.5px] font-semibold text-muted-foreground">Date of setting-out</span>
@@ -999,6 +1015,88 @@ function QuickCertificates({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           </div>
+
+          {/* Multi-select site picker */}
+          {bulkPractitioner ? (
+            <div className="rounded-xl border border-border">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+                <p className="text-[13px] font-semibold text-foreground">
+                  {profileById.get(bulkPractitioner)?.companyName} · {pickerSites.length} site{pickerSites.length === 1 ? "" : "s"} on file
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCheckedSites(new Set(selectable.map((x) => x.id)))}
+                    className="rounded-md px-2 py-1 text-[12.5px] font-semibold text-primary hover:bg-primary/10"
+                  >
+                    Select all
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCheckedSites(new Set(selectable.filter((x) => !certified(x)).map((x) => x.id)))}
+                    className="rounded-md px-2 py-1 text-[12.5px] font-semibold text-primary hover:bg-primary/10"
+                  >
+                    Uncertified only
+                  </button>
+                  <button type="button" onClick={() => setCheckedSites(new Set())} className="rounded-md px-2 py-1 text-[12.5px] font-semibold text-muted-foreground hover:bg-muted">
+                    Clear
+                  </button>
+                  <ActionButton icon={FileStack} disabled={!checkedSites.size} onClick={addCheckedSites}>
+                    Add {checkedSites.size || ""} selected
+                  </ActionButton>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBulkPractitioner("")
+                      setCheckedSites(new Set())
+                    }}
+                    className="rounded-md px-2 py-1 text-[12.5px] font-semibold text-muted-foreground hover:bg-muted"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+              {pickerSites.length ? (
+                <ul className="grid max-h-64 gap-1 overflow-y-auto p-2 scroll-slim sm:grid-cols-2 xl:grid-cols-3">
+                  {pickerSites.map((site) => {
+                    const added = inGrid.has(site.id)
+                    const done = certified(site)
+                    return (
+                      <li key={site.id}>
+                        <label
+                          className={cn(
+                            "flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-[12.5px] transition-colors",
+                            added ? "cursor-default border-dashed border-border opacity-60" : checkedSites.has(site.id) ? "border-primary/40 bg-primary/[0.06]" : "border-border hover:bg-muted/50",
+                          )}
+                        >
+                          <input type="checkbox" className="mt-0.5" disabled={added} checked={added || checkedSites.has(site.id)} onChange={() => togglePickerSite(site.id)} />
+                          <span className="min-w-0">
+                            <span className="flex flex-wrap items-center gap-1.5 font-semibold text-foreground">
+                              {shortRef(site.siteReferenceCode) || "Site"} · {site.structureType || "—"}
+                              {added ? <span className="rounded bg-muted px-1.5 text-[10.5px] font-semibold text-muted-foreground">In grid</span> : null}
+                              {done ? (
+                                <span className="rounded bg-[hsl(var(--state-clear-soft))] px-1.5 text-[10.5px] font-semibold text-[hsl(var(--state-clear))]">
+                                  Certified {formatSettingOutDate(site.settingOutCertificate?.settingOutDate)}
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="block truncate text-muted-foreground">{siteLocationOf(site) || "No location on file"}</span>
+                          </span>
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <p className="px-3.5 py-3 text-[12.5px] text-muted-foreground">No sites on file for this practitioner. Add a row and choose “New site”.</p>
+              )}
+              {[...checkedSites].some((id) => certified(siteById.get(id))) ? (
+                <p className="border-t border-border px-3.5 py-2 text-[12px] text-[hsl(var(--state-wait))]">
+                  Some ticked sites already have a certificate — tick “Reissue” on their rows to replace it.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className={cn("grid gap-4", showPreview && "min-[1880px]:grid-cols-[minmax(0,1fr)_360px]")}>
             {/* Grid */}

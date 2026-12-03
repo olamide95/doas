@@ -6,6 +6,7 @@ import { BadgeCheck, ExternalLink, Loader2, ShieldAlert } from "lucide-react"
 import { ISSUED_META, documentPath } from "@/lib/issued-documents"
 import { useIssuedDocument } from "@/components/documents/document-view"
 import { LICENCE_CATEGORY, formatIssueDate, isLicence } from "@/lib/practising-licence"
+import { developmentDeadline, formatSettingOutDate, isSettingOut, settingOutFieldsOf } from "@/lib/setting-out"
 
 /** Opened by scanning a document's QR code, or from /verify. */
 export default function VerifyDocumentPage() {
@@ -13,6 +14,7 @@ export default function VerifyDocumentPage() {
   const code = decodeURIComponent(params?.code ?? "").trim().toUpperCase()
   const { loading, doc: d } = useIssuedDocument(code)
   const licence = isLicence(d) ? d : null
+  const settingOut = isSettingOut(d) ? settingOutFieldsOf(d) : null
   const revoked = d?.status === "revoked"
 
   return (
@@ -40,15 +42,25 @@ export default function VerifyDocumentPage() {
                   ? revoked
                     ? "This practising licence has been revoked"
                     : "Genuine — practising licence issued by DOAS"
-                  : revoked
-                    ? "This document has been revoked"
-                    : "Genuine — issued by DOAS"}
+                  : settingOut
+                    ? revoked
+                      ? "This setting-out certificate has been revoked"
+                      : "Genuine — setting-out certificate issued by DOAS"
+                    : revoked
+                      ? "This document has been revoked"
+                      : "Genuine — issued by DOAS"}
               </p>
               {licence ? (
                 <p className="mt-1 text-[13px] text-neutral-600">
                   {revoked
                     ? "It is no longer valid. Contact DOAS before dealing with the holder as a licensed practitioner."
                     : "Check that the name, licence number and date below match the certificate in front of you."}
+                </p>
+              ) : settingOut ? (
+                <p className="mt-1 text-[13px] text-neutral-600">
+                  {revoked
+                    ? "It is no longer valid. The billboard must not be erected on the strength of this certificate."
+                    : "Check that the company, location, coordinates and size below match the certificate and the structure on site."}
                 </p>
               ) : null}
             </div>
@@ -63,6 +75,19 @@ export default function VerifyDocumentPage() {
                     ["Status", revoked ? "Revoked" : "Valid"],
                     ["Verification code", licence.code],
                   ]
+                : settingOut
+                  ? [
+                      ["Document", "Setting-Out Certificate"],
+                      ["Name of company", settingOut.companyName],
+                      ["Site location", settingOut.siteLocation],
+                      ["GPS coordinates", `${settingOut.latitude}, ${settingOut.longitude}`],
+                      ["Billboard type", settingOut.billboardType],
+                      ["Billboard size", `${settingOut.widthM} m × ${settingOut.heightM} m (W × H)`],
+                      ["Date of setting-out", formatSettingOutDate(settingOut.settingOutDate)],
+                      ["Develop by", formatSettingOutDate(developmentDeadline(settingOut.settingOutDate))],
+                      ["Status", revoked ? "Revoked" : "Valid"],
+                      ["Verification code", d.code],
+                    ]
                 : [
                 ["Document", ISSUED_META[d.kind]?.title ?? d.title],
                 ["Code", d.code],
@@ -84,7 +109,7 @@ export default function VerifyDocumentPage() {
               href={documentPath(d.code)}
               className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-800 px-3 py-2.5 text-[13px] font-semibold text-white hover:bg-emerald-900"
             >
-              {licence ? "View the licence" : "View the full document"} <ExternalLink className="h-3.5 w-3.5" />
+              {licence ? "View the licence" : settingOut ? "View the certificate" : "View the full document"} <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </div>
         )}
